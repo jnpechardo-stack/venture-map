@@ -211,6 +211,25 @@ const server = http.createServer((req, res) => {
     ok('existing portfolio file restores with nothing lost', !diff.length, [...new Set(diff)]);
   }
 
+  // ---------- Add to Home Screen button ----------
+  const UAS = { iphone: ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 'Share button'], messenger: ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/MessengerForiOS]', 'built-in browser'], android: ['Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36', '⋮ menu'], macsafari: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', 'Add to Dock'], desktop: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36', 'address bar'] };
+  for (const [device, [userAgent, expect]] of Object.entries(UAS)) for (const page of ['', 'map.html']) {
+    const c = await newCtx({ userAgent, viewport: { width: 360, height: 640 } }), p = await c.newPage(); await p.goto(BASE + page);
+    const box = await p.locator('#install').boundingBox();
+    ok(`button on first screen: ${device} ${page || 'questionnaire'}`, !!box && box.y + box.height < 640, box);
+    await p.click('#install'); ok(`button explains the steps: ${device} ${page}`, (await p.textContent('#installhelp')).includes(expect) && await p.isVisible('#installhelp'), await p.textContent('#installhelp'));
+    await noOverflow(p, 'install help ' + device);
+    if (device === 'android') {
+      if (!page) await p.screenshot({ path: path.join(SHOTS, 'install.png') });
+      await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.asked = (window.asked || 0) + 1; }; dispatchEvent(e); });
+      await p.click('#install'); ok('button opens the browser install window when offered ' + page, await p.evaluate(() => window.asked) === 1 && !(await p.isVisible('#installhelp')));
+      await p.evaluate(() => dispatchEvent(new Event('appinstalled'))); ok('button leaves after installing ' + page, !(await p.isVisible('#install')));
+    }
+    await c.close();
+  }
+  const sa = await newCtx(); await sa.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+  const sp = await sa.newPage(); await sp.goto(BASE); ok('no button inside the installed app', !(await sp.isVisible('#install'))); await sa.close();
+
   // ---------- install and offline ----------
   const o = await newCtx(), op = await o.newPage();
   await op.goto(BASE); await op.evaluate(() => navigator.serviceWorker.ready); await op.waitForFunction(() => navigator.serviceWorker.controller);
