@@ -19,7 +19,6 @@ a{color:var(--cocoa-deep)}
 nav.switcher.sub{flex-wrap:wrap}nav.switcher.sub button{flex:1 0 30%;padding:9px 8px}
 @media (min-width:700px){nav.switcher.sub button{flex:1 1 0}}
 
-.installbar{margin:-6px 0 18px}.installbar button{width:100%;background:var(--gold);border-color:var(--gold);color:var(--cream)}.installbar p{margin:8px 0 0}
 .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:6px}
 h1,h2,h3{font-family:var(--font-display);color:var(--cocoa-deep)}
 h1{font-weight:900;font-size:clamp(28px,8.5vw,34px);line-height:1.05;margin:0 0 10px}
@@ -82,6 +81,6 @@ td button{min-height:36px;font-size:12px;padding:4px 10px;margin:0 4px 4px 0}
 .log{font-size:13px;overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media print{.switcher,.installbar,#nav,#topbar{display:none!important}}
+@media print{.switcher,#nav,#topbar{display:none!important}}
 /* headings are focused by script for screen readers: no ring around them */
 h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
