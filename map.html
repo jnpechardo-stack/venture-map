@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#FBF5EC">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Venture Map">
+  <title>Venture Map · Portfolio map</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="wrap"><main class="wide">
+<nav class="switcher" aria-label="App section"><a href="./">Questionnaire</a><a href="map.html" class="on" aria-current="page">Portfolio map</a></nav>
+<div class="eyebrow">Stays on this device</div>
+<h1>Portfolio map</h1>
+<div id="status" class="banner" role="alert" hidden></div>
+<nav id="tabs" class="switcher sub" aria-label="Portfolio views"><button type="button" data-tab="map" class="on">Map</button><button type="button" data-tab="inventors">By inventor</button><button type="button" data-tab="score">Ventures</button><button type="button" data-tab="table">Table</button><button type="button" data-tab="import">Data &amp; links</button></nav>
+<div id="filters" class="filters"><label>Inventor <select id="who"><option value="">All</option></select></label>
+<label>Scores <select id="scoreFilter"><option value="all">All</option><option value="self">Self-reported</option><option value="verified">TTBDO verified</option></select></label>
+<label>Show <select id="mode"><option value="avg">Average of assessments</option><option value="latest">Latest assessment</option></select></label>
+<label>Export <button id="csv" type="button">Download CSV</button></label></div>
+<section id="map"><div id="chartwrap"></div><aside id="legend"></aside></section>
+<section id="inventors" hidden></section>
+<section id="score" hidden></section>
+<section id="table" class="scroll" hidden></section>
+<section id="import" hidden></section>
+<p class="actions"><button id="install" type="button" hidden>Install this app</button></p><p class="small muted" id="ioshint" hidden>To install on iPhone or iPad: open in Safari, tap Share, then Add to Home Screen.</p>
+<footer class="footer">evidence first ✦ Venture Map</footer>
+</main></div>
+<script src="scoring.js"></script>
+<script src="data.js"></script>
+<script src="map.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

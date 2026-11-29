@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#FBF5EC">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Venture Map">
+  <title>Venture Map · Self-assessment</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="wrap"><main class="card-col">
+<nav class="switcher" aria-label="App section"><a href="./" class="on" aria-current="page">Questionnaire</a><a href="map.html">Portfolio map</a></nav>
+<div id="topbar"><span id="draftstatus" class="muted small"></span><button id="clear" type="button" class="linkbtn">Clear my answers</button></div>
+<div id="prog" hidden><div id="progtext" class="muted small"></div><div class="bar"><i id="progbar"></i></div></div>
+
+<section class="step" data-step="intro">
+<div class="eyebrow">UP System TTBDO</div><h1>Venture self-assessment</h1>
+<p>Answer 17 short questions about your venture and see where it sits on UP's technology portfolio map. It takes about 15 minutes, and you can go back and change any answer.</p>
+<p><b>How scoring works.</b> For each statement you pick the line that is true for your venture <b>today</b>. Each line is worth a score from 0 to 10. Score the <b>evidence you hold</b> (interviews, letters, pilots, quotes), not what you plan to do. A low score is useful: it shows where to work next.</p>
+<p class="notice" id="privacy"><b>Privacy:</b> answers stay in this app on your device until you clear them; clear them on a shared device. Nothing is sent until you choose to send your answers to TTBDO at the end. The app is hosted on GitHub Pages, which, like any web host, records visitors' network addresses.</p>
+<p class="actions"><button id="install" type="button" hidden>Install this app</button></p><p class="small muted" id="ioshint" hidden>To install on iPhone or iPad: open in Safari, tap Share, then Add to Home Screen.</p>
+</section>
+
+<section class="step" data-step="venture" hidden>
+<h2>About your venture</h2>
+<div class="grid2">
+<label>Venture / technology name *<input id="f-name" maxlength="120"></label>
+<label>Constituent university *<select id="f-cu"></select></label>
+<label>Venture ID (only if TTBDO gave you one)<input id="f-id" maxlength="20" pattern="[A-Za-z0-9_-]*"></label>
+<label>Technology readiness level (1–9)<select id="f-trl"><option value="">–</option></select></label>
+<label>Innovation cluster<select id="f-cluster"></select></label>
+<label>Intended pathway<select id="f-path"></select></label>
+<label>IP status<select id="f-ip"><option value="">–</option><option>Not yet filed</option><option>Patent</option><option>Utility Model</option><option>Industrial Design</option><option>Copyright</option><option>Trademark</option><option>Trade secret</option></select></label>
+</div></section>
+
+<section class="step" data-step="you" hidden>
+<h2>About you</h2>
+<div class="grid2">
+<label>Your name *<input id="f-by" maxlength="120" autocomplete="name"></label>
+<label>Your email *<input id="f-email" type="email" maxlength="120" autocomplete="email"></label>
+<label>Co-inventors (names, comma-separated)<input id="f-co" maxlength="300"></label>
+</div></section>
+
+<div id="qs"></div>
+
+<section class="step" data-step="result" hidden>
+<h2>Where you sit</h2>
+<div id="result" class="card" aria-live="polite"></div><div id="map"></div><div id="gaps"></div><div id="missing"></div>
+<h3>Your answers</h3><div id="review"></div>
+<label>What are your scores based on? (optional, helps the reviewer)<textarea id="f-note" rows="3" maxlength="1500"></textarea></label>
+</section>
+
+<section class="step" data-step="send" hidden>
+<h2>Send to TTBDO</h2>
+<label class="check"><input type="checkbox" id="f-consent"> I agree that UP System TTBDO may keep these details and scores to review its technology portfolio. *</label>
+<p class="actions"><button id="share" type="button" class="primary" disabled hidden>Share my submission file</button><a id="mail" class="btn off" role="button">Email it to TTBDO</a><button id="dl" type="button" disabled>Download my submission</button><button id="cp" type="button" disabled>Copy submission text</button></p>
+<p id="msg" class="muted"></p><p class="muted" id="how"></p>
+<p class="muted small">Guidance for portfolio review only. Scores are self-reported and will be checked with you. Method: Osterwalder, Pigneur, Etiemble &amp; Smith, <i>The Invincible Company</i> (2020), as adapted in the UP System TTBDO workbook.</p>
+</section>
+
+<nav id="nav"><button id="back" type="button">← Back</button><span id="navmsg" class="muted small"></span><button id="next" type="button" class="primary">Start →</button></nav>
+
+<footer class="footer">evidence first ✦ Venture Map</footer>
+</main></div>
+<script src="scoring.js"></script>
+<script src="data.js"></script>
+<script src="form.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>
