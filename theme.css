@@ -82,3 +82,5 @@ td button{min-height:36px;font-size:12px;padding:4px 10px;margin:0 4px 4px 0}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.switcher,#nav,#topbar{display:none!important}}
+/* headings are focused by script for screen readers: no ring around them */
+h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
