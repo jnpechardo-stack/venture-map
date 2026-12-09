@@ -1,5 +1,5 @@
 // Offline cache. After changing any app file run: node test/stamp.js (it updates VERSION).
-const VERSION = 'venturemap-b63708b3ff';
+const VERSION = 'venturemap-70cc381b4d';
 const FILES = [
   './', 'index.html', 'map.html', 'theme.css', 'scoring.js', 'data.js', 'form.js', 'map.js', 'pwa.js', 'manifest.webmanifest',
   'fonts/fraunces-400.woff2', 'fonts/fraunces-400i.woff2', 'fonts/fraunces-700.woff2', 'fonts/fraunces-900.woff2',

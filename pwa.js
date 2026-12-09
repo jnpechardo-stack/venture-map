@@ -1,6 +1,8 @@
 'use strict';
 // Offline cache and the "Install this app" button.
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+// When an update takes over a page that was already open from the old cache, reload once so the new version shows. Drafts autosave, so nothing is lost.
+if ('serviceWorker' in navigator) { const hadWorker = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker) window.location.reload(); }); }
 (() => {
   const btn = document.getElementById('install'), hint = document.getElementById('ioshint');
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
