@@ -63,10 +63,19 @@ const server = http.createServer((req, res) => {
   const f = await ctx.newPage();
   await f.goto(BASE + '#id=NEW-07&name=' + encodeURIComponent('<img src=x onerror=window.pwn=1>Dryer') + '&cu=' + encodeURIComponent('UP Manila') + '&to=thief%40evil.example');
   ok('link: venture details filled in', await f.inputValue('#f-id') === 'NEW-07' && await f.inputValue('#f-cu') === 'UP Manila' && (await f.inputValue('#f-name')).includes('Dryer'));
-  ok('link: non-UP return address refused', await f.evaluate(() => SEND_TO) === '');
+  ok('link: non-UP return address refused (falls back to the default)', await f.evaluate(() => SEND_TO) === 'jpechardo@up.edu.ph');
   for (const bad of ['a@up.edu.ph.evil.com', 'a@fakeup.edu.ph', 'a@up.edu.ph,b@evil.com', 'a@up.edu.ph?bcc=b@evil.com']) ok('link: refuses ' + bad, await f.evaluate((b) => cleanLink({ to: b }).to, bad) === '');
-  await f.goto(BASE + '#id=NEW-07&name=Test%20Dryer&cu=UP%20Manila&to=test.address%40up.edu.ph'); await f.waitForFunction(() => SEND_TO !== '');
-  ok('link: UP return address accepted', await f.evaluate(() => SEND_TO) === 'test.address@up.edu.ph');
+  await f.goto(BASE + '#id=NEW-07&name=Test%20Dryer&cu=UP%20Manila&to=jpechardo%40up.edu.ph'); await f.waitForFunction(() => document.querySelector('#f-name').value === 'Test Dryer');
+  ok('link: the default return address is accepted', await f.evaluate(() => SEND_TO) === 'jpechardo@up.edu.ph');
+  ok('link: another up.edu.ph address is ignored', await f.evaluate(() => cleanLink({ to: 'someone.else@up.edu.ph' }).to) === '' && await f.evaluate(() => SEND_TO) === 'jpechardo@up.edu.ph');
+  ok('button reads Send it to Pech', (await f.textContent('#mail')).trim() === 'Send it to Pech');
+  { const bctx = await newCtx({ viewport: { width: 360, height: 740 } }); const bare = await bctx.newPage(); await bare.goto(BASE + 'index.html'); // no invite link at all
+    ok('bare link: return address is the default', await bare.evaluate(() => SEND_TO) === 'jpechardo@up.edu.ph');
+    ok('bare link: page says where answers go', (await bare.textContent('#how')).includes('jpechardo@up.edu.ph') && (await bare.textContent('#how')).includes('Send it to Pech'));
+    { const planted = await bctx.newPage(); await planted.goto(BASE + 'index.html'); // a stale or planted saved address must not stick
+      await planted.evaluate(() => localStorage.setItem('ttbdo-venture-form-link', JSON.stringify({ to: 'someone.else@up.edu.ph' }))); await planted.reload();
+      ok('planted saved return address is ignored', await planted.evaluate(() => SEND_TO) === 'jpechardo@up.edu.ph' && (await planted.textContent('#how')).includes('jpechardo@up.edu.ph') && !(await planted.textContent('#how')).includes('someone.else')); }
+    await bctx.close(); }
   await f.screenshot({ path: path.join(SHOTS, 'form-intro.png') }); await noOverflow(f, 'intro');
   await f.click('#next'); await noOverflow(f, 'venture');
   await f.click('#next');
@@ -82,17 +91,17 @@ const server = http.createServer((req, res) => {
   await f.click('#next');
   ok('send: disabled before consent', await f.isDisabled('#dl') && await f.isDisabled('#cp'));
   await f.check('#f-consent');
-  ok('send: mail goes to the UP address', (await f.getAttribute('#mail', 'href')).startsWith('mailto:test.address@up.edu.ph?subject='));
+  ok('send: mail goes to jpechardo@up.edu.ph', (await f.getAttribute('#mail', 'href')).startsWith('mailto:jpechardo@up.edu.ph?subject='));
   await noOverflow(f, 'send');
   const sub = await downloadOf(f, '#dl'), subObj = JSON.parse(sub.text);
   ok('send: file has all 17 scores and consent', Object.keys(subObj.scores).length === 17 && subObj.consent === true && subObj.venture.id === 'NEW-07' && /^ttbdo-submission-.*\.json$/.test(sub.name), sub.name);
   await f.goto(BASE); // the installed app opens without the link
-  ok('draft and link survive reopening without the link', await f.inputValue('#f-by') === 'Test Inventor' && await f.evaluate(() => SEND_TO) === 'test.address@up.edu.ph' && await f.evaluate(() => Object.keys(ans).length) === 17);
+  ok('draft and link survive reopening without the link', await f.inputValue('#f-by') === 'Test Inventor' && await f.evaluate(() => Object.keys(ans).length) === 17);
   ok('consent is never remembered', !(await f.isChecked('#f-consent')));
   await f.click('#clear');
   await f.waitForLoadState('load'); await f.waitForFunction(() => typeof SEND_TO === 'string' && document.querySelector('#f-id').value === '');
   ok('clear removes answers', await f.inputValue('#f-by') === '' && await f.evaluate(() => Object.keys(ans).length) === 0);
-  ok('clear in the installed app forgets the venture but keeps the return address', await f.inputValue('#f-name') === '' && await f.evaluate(() => SEND_TO) === 'test.address@up.edu.ph');
+  ok('clear in the installed app forgets the venture', await f.inputValue('#f-name') === '');
   await f.goto(BASE + '#id=K1&name=Kept'); await f.waitForFunction(() => document.querySelector('#f-id').value === 'K1'); await f.click('#clear');
   ok('clear with a link keeps its venture', await f.inputValue('#f-id') === 'K1' && await f.inputValue('#f-name') === 'Kept');
   ok('no injected script ran', !(await f.evaluate(() => window.pwn)));

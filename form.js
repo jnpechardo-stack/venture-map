@@ -1,6 +1,9 @@
 'use strict';
 // Questionnaire. Answers stay in this browser; nothing is sent unless the inventor sends it.
-let SEND_TO = '';
+// Submissions always go to this address. A link's `to=` is honoured only if it is exactly this address,
+// so a crafted link cannot send an inventor's answers to someone else.
+const DEFAULT_TO = 'jpechardo@up.edu.ph';
+const SEND_TO = DEFAULT_TO;
 const E = window.Engine, $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const opt = (arr, blank) => (blank ? '<option value="">–</option>' : '') + arr.map((x) => `<option>${esc(x)}</option>`).join('');
@@ -94,13 +97,13 @@ function update() {
   const ok = ready(), m = $('#mail'); m.classList.toggle('off', !ok);
   if (ok) {
     const s = submission(); let note = '';
-    const mk = (sub) => 'mailto:' + encodeURIComponent(SEND_TO).replace('%40', '@') + '?subject=' + encodeURIComponent('Venture self-assessment: ' + s.venture.name) + '&body=' + encodeURIComponent('Hello TTBDO,\n\nMy venture self-assessment is below. Please do not edit the text between the lines.\n\n-----\n' + JSON.stringify(sub) + '\n-----\n');
+    const mk = (sub) => 'mailto:' + encodeURIComponent(SEND_TO).replace('%40', '@') + '?subject=' + encodeURIComponent('Venture self-assessment: ' + s.venture.name) + '&body=' + encodeURIComponent('Hello Pech,\n\nMy venture self-assessment is below. Please do not edit the text between the lines.\n\n-----\n' + JSON.stringify(sub) + '\n-----\n');
     let href = mk(s);
     if (href.length > 6000) { href = mk({ ...s, note: '' }); note = ' (your long evidence note was left out of the email; use the download button to include it)'; }
     m.href = href; m.dataset.note = note;
   } else m.removeAttribute('href');
   $('#dl').disabled = $('#cp').disabled = $('#share').disabled = !ok;
-  if (steps[cur] === 'send') $('#msg').textContent = ok ? '' : 'Tick the agreement above to enable sending.' + (todo.length ? ` (${todo.length} questions are still unanswered; you can go back, or send as is.)` : '');
+  if (steps[cur] === 'send') $('#msg').textContent = ok ? '' : 'Tick the box above to send.' + (todo.length ? ` (${todo.length} ${todo.length === 1 ? 'question is' : 'questions are'} still unanswered; you can go back, or send as is.)` : '');
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) show(steps.indexOf(b.dataset.go)); });
 $('#mail').onclick = () => { $('#msg').textContent = 'Your email app should open with the submission filled in. Press Send there.' + ($('#mail').dataset.note || ''); };
@@ -115,20 +118,20 @@ $('#dl').onclick = () => {
   const s = submission();
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' })); a.download = fileName(s, 'json'); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  $('#msg').textContent = 'Saved to your Downloads folder. Now send that file to TTBDO.';
+  $('#msg').textContent = 'Saved to your Downloads folder. Now email that file to ' + SEND_TO + '.';
 };
 // Phones: hand the file straight to Mail, Gmail, Drive and so on. Some browsers refuse .json, so fall back to .txt.
 $('#share').hidden = !(navigator.share && navigator.canShare);
 $('#share').onclick = async () => {
   const s = submission(), text = JSON.stringify(s, null, 1);
   const file = [['json', 'application/json'], ['txt', 'text/plain']].map(([ext, type]) => new File([text], fileName(s, ext), { type })).find((f) => navigator.canShare({ files: [f] }));
-  if (!file) { $('#msg').textContent = 'Sharing files is not supported here: use the download button.'; return; }
+  if (!file) { $('#msg').textContent = 'Sharing files is not supported here: use "Download my submission".'; return; }
   try {
     await navigator.share({ files: [file], title: 'Venture self-assessment: ' + s.venture.name });
-    $('#msg').textContent = SEND_TO ? 'Check that it went to ' + SEND_TO + '.' : 'Check that it went to your TTBDO contact.';
-  } catch (e) { if (!e || e.name !== 'AbortError') $('#msg').textContent = 'Sharing failed: use the download button.'; }
+    $('#msg').textContent = 'Check that it went to ' + SEND_TO + '.';
+  } catch (e) { if (!e || e.name !== 'AbortError') $('#msg').textContent = 'Sharing failed: use "Download my submission".'; }
 };
-$('#cp').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(submission())); $('#msg').textContent = 'Copied. Paste it into an email to TTBDO.'; } catch (e) { $('#msg').textContent = 'Copy blocked by the browser: use the download button.'; } };
+$('#cp').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(submission())); $('#msg').textContent = 'Copied. Paste it into an email to ' + SEND_TO + '.'; } catch (e) { $('#msg').textContent = 'Copy blocked by the browser: use "Download my submission".'; } };
 // ---- Prefill & local browser autosave (never saves consent) ----
 const FIELD_MAP = [
   ['id', '#f-id', 20], ['name', '#f-name', 120], ['cu', '#f-cu', 60], ['trl', '#f-trl', 2],
@@ -149,8 +152,7 @@ function parseQuery(search) {
   return out;
 }
 const LINK_KEY = 'ttbdo-venture-form-link';
-// A return address is accepted from a link only if it is a UP address.
-const UP_MAIL = /^[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]+\.)*up\.edu\.ph$/i;
+// A link's return address is accepted only if it is exactly the default; anything else is dropped.
 function cleanLink(raw) {
   const r = isObj(raw) ? raw : {};
   const id = capPrefillId(r.id);
@@ -158,7 +160,7 @@ function cleanLink(raw) {
   const cuRaw = typeof r.cu === 'string' ? r.cu.trim().slice(0, 60) : '';
   const cuOpts = [...$('#f-cu').querySelectorAll('option')].map((o) => o.value).filter(Boolean);
   const cu = cuOpts.includes(cuRaw) ? cuRaw : '';
-  const to = typeof r.to === 'string' && r.to.length <= 120 && UP_MAIL.test(r.to.trim()) ? r.to.trim() : '';
+  const to = typeof r.to === 'string' && r.to.length <= 120 && r.to.trim().toLowerCase() === DEFAULT_TO ? DEFAULT_TO : '';
   return { id, name, cu, to };
 }
 // The invite link wins; without one (for example the installed app) the last link used on this device applies.
@@ -171,10 +173,9 @@ function readPrefill() {
   try { return cleanLink(JSON.parse(window.localStorage.getItem(LINK_KEY))); } catch (e) { return cleanLink({}); }
 }
 const PREFILL_DATA = readPrefill();
-SEND_TO = PREFILL_DATA.to;
 const STORE_KEY = PREFILL_DATA.id ? 'ttbdo-venture-form-v1:' + PREFILL_DATA.id.toLowerCase() : 'ttbdo-venture-form-v1';
 window.addEventListener('hashchange', () => window.location.reload());
-$('#how').innerHTML = SEND_TO ? `Send your answers to <b>${esc(SEND_TO)}</b>. "Email it to TTBDO" opens your email app with that address and your answers filled in: press Send. Or share or download the file and attach it.` : 'Share or download the file, then send it to your TTBDO contact.';
+$('#how').innerHTML = `Your answers go to Pech at <b>${esc(SEND_TO)}</b>. "Send it to Pech" opens your email app with that address and your answers filled in: press Send. Or share the file, or download it and attach it to an email.`;
 function applyPrefill() {
   if (PREFILL_DATA.id) $('#f-id').value = PREFILL_DATA.id;
   if (PREFILL_DATA.name) $('#f-name').value = PREFILL_DATA.name;
@@ -186,7 +187,7 @@ function markNoStorage() {
   canStore = false;
   setDraftStatus('');
   const p = $('#privacy');
-  if (p) p.innerHTML = '<b>Privacy:</b> Browser storage is unavailable here, so answers are only kept while this page stays open. Nothing is sent until you choose to send your answers to TTBDO at the end.';
+  if (p) p.innerHTML = '<b>Privacy:</b> Browser storage is unavailable here, so answers are only kept while this page stays open. Nothing is sent until you choose to send your answers to Pech at the end.';
 }
 function probeStorage() {
   try {
