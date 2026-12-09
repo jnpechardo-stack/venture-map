@@ -36,21 +36,21 @@ const OPTION_HELP = {
   trl: {
     '1': 'Basic principle observed. Only an idea backed by theory or literature.',
     '2': 'Concept formulated. You know what it would do and how, on paper.',
-    '3': 'Proof of concept. A lab test shows the key idea works.',
-    '4': 'Early prototype tested in the lab.',
-    '5': 'Prototype tested in conditions close to real use.',
-    '6': 'Working prototype demonstrated in conditions close to real use.',
+    '3': 'Proof of concept. Lab experiments or analysis show the key idea works.',
+    '4': 'Basic prototype or its key parts tested together in the lab.',
+    '5': 'Key parts tested in conditions close to real use, but not yet as a complete working prototype.',
+    '6': 'Complete working prototype demonstrated in conditions close to real use.',
     '7': 'Prototype demonstrated in the real place where it will be used.',
     '8': 'Complete system finished, tested and ready for approval or certification.',
     '9': 'Proven in real operation.'
   },
   ip: {
-    'Not yet filed': 'No application has been filed yet.',
-    'Patent': 'For a new invention that is useful and not obvious.',
-    'Utility Model': 'A quicker, cheaper protection for a smaller technical improvement.',
+    'Not yet filed': 'No IP application has been filed yet, or you are not sure.',
+    'Patent': 'For a new invention that is useful and not obvious to experts in the field.',
+    'Utility Model': 'Faster, cheaper protection for a new technical solution that may be a smaller improvement; it does not need to be as inventive as a patent.',
     'Industrial Design': 'Protects how a product looks: its shape, pattern or ornament.',
     'Copyright': 'Protects original works such as software code, text, images and data.',
     'Trademark': 'Protects a name, logo or brand that identifies your product.',
-    'Trade secret': 'Kept confidential instead of being filed.'
+    'Trade secret': 'Valuable know-how protected by keeping it confidential, not by filing.'
   }
 };
