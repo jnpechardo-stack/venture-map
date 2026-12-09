@@ -41,6 +41,18 @@ button.danger{border-color:var(--short);color:var(--short)}
 .check{display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:15px;font-weight:400}
 .check input{width:22px;height:22px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--cocoa)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.field{min-width:0}
+.field .hint{font-size:12px;line-height:1.4;margin:4px 0 0;overflow-wrap:anywhere}
+.field .hint:empty{display:none}
+.helplist{margin-top:2px;font-size:12px;line-height:1.4}
+.helplist summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:var(--cocoa);font-weight:600;list-style:none}
+.helplist summary::-webkit-details-marker{display:none}
+.helplist summary::before{content:'▸ ';color:var(--gold);margin-right:4px}
+.helplist[open] summary::before{content:'▾ '}
+.helplist dl{margin:2px 0 0;padding:8px 10px;background:var(--blush);border:1px solid var(--blush-deep);border-radius:10px;overflow-wrap:anywhere}
+.helplist dt{font-weight:700;color:var(--cocoa-deep);margin-top:6px}
+.helplist dt:first-child{margin-top:0}
+.helplist dd{margin:1px 0 0;color:var(--cocoa)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:10px 0}.row>label{flex:1 1 200px;min-width:0}.row>label.check{flex:0 1 auto}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .bar{height:6px;background:var(--blush-deep);border-radius:6px;overflow:hidden;margin:4px 0 14px}.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}

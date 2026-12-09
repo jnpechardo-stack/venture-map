@@ -10,6 +10,37 @@ const opt = (arr, blank) => (blank ? '<option value="">–</option>' : '') + arr
 $('#f-cu').innerHTML = opt(CARD.lists.cus, true); $('#f-cluster').innerHTML = opt(CARD.lists.clusters, true); $('#f-path').innerHTML = opt(CARD.lists.pathways, true);
 $('#f-trl').innerHTML = '<option value="">–</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<option>${n}</option>`).join('');
 
+const HELP_FIELDS = [
+  ['#f-trl', '#h-trl', '#d-trl', 'trl', 'TRL '],
+  ['#f-cluster', '#h-cluster', '#d-cluster', 'cluster', ''],
+  ['#f-path', '#h-path', '#d-path', 'pathway', ''],
+  ['#f-ip', '#h-ip', '#d-ip', 'ip', '']
+];
+function buildOptionHelp() {
+  for (const [, , detId, key, prefix] of HELP_FIELDS) {
+    const det = $(detId), map = OPTION_HELP[key];
+    if (!det || !map) continue;
+    const dl = document.createElement('dl');
+    for (const [k, desc] of Object.entries(map)) {
+      const dt = document.createElement('dt');
+      dt.textContent = prefix + k;
+      const dd = document.createElement('dd');
+      dd.textContent = desc;
+      dl.append(dt, dd);
+    }
+    det.append(dl);
+  }
+}
+function updateOptionHints() {
+  for (const [selId, hintId, , key] of HELP_FIELDS) {
+    const sel = $(selId), hint = $(hintId), map = OPTION_HELP[key];
+    if (!sel || !hint || !map) continue;
+    const v = sel.value;
+    hint.textContent = v && Object.prototype.hasOwnProperty.call(map, v) ? map[v] : '';
+  }
+}
+buildOptionHelp();
+
 const ITEMS = E.READINESS_ITEMS, SCALE = Object.fromEntries(CARD.scale.map((s) => [s.n, s]));
 const ans = {};  // code -> number
 // ---- question screens ----
@@ -56,6 +87,7 @@ document.addEventListener('change', (e) => {
     $('#next').textContent = 'Next →';
   }
   if (e.target.id !== 'f-consent') saveDraft();
+  updateOptionHints();
   update();
 });
 document.addEventListener('input', (e) => {
@@ -85,6 +117,19 @@ function submission() {
     venture: { id: cleanId(val('#f-id')), name: val('#f-name'), cu: val('#f-cu'), trl: val('#f-trl'), cluster: val('#f-cluster'), pathway: val('#f-path'), ip: val('#f-ip') },
     inventor: { name: val('#f-by'), email: val('#f-email'), coInventors: co }, scores: { ...ans }, note: val('#f-note'), consent: true };
 }
+const cleanSummary = (t) => String(t ?? '').replace(/[{}]/g, '').replace(/[\r\n]+/g, ' ');
+function mailBody(sub) {
+  const res = E.readiness(sub.scores);
+  const resultLine = res.quadrant
+    ? `Result: ${res.quadrantName}. Risk Reduction ${res.rr}/130, Opportunity Value ${res.ov}/10`
+    : 'Result: not enough answers to place it on the map yet';
+  const summary = [
+    `Venture: ${cleanSummary(sub.venture.name)} (${cleanSummary(sub.venture.cu)})`,
+    `Inventor: ${cleanSummary(sub.inventor.name)}, ${cleanSummary(sub.inventor.email)}`,
+    resultLine
+  ].join('\n');
+  return 'Hello Pech,\n\n' + summary + '\n\nPlease do not edit the text between the lines.\n\n-----\n' + JSON.stringify(sub) + '\n-----\n';
+}
 function update() {
   const r = E.readiness(ans), q = r.quadrant;
   const miss = r.unanswered.length + (r.ov === null ? 1 : 0);
@@ -97,41 +142,15 @@ function update() {
   const ok = ready(), m = $('#mail'); m.classList.toggle('off', !ok);
   if (ok) {
     const s = submission(); let note = '';
-    const mk = (sub) => 'mailto:' + encodeURIComponent(SEND_TO).replace('%40', '@') + '?subject=' + encodeURIComponent('Venture self-assessment: ' + s.venture.name) + '&body=' + encodeURIComponent('Hello Pech,\n\nMy venture self-assessment is below. Please do not edit the text between the lines.\n\n-----\n' + JSON.stringify(sub) + '\n-----\n');
+    const mk = (sub) => 'mailto:' + encodeURIComponent(SEND_TO).replace('%40', '@') + '?subject=' + encodeURIComponent('Venture self-assessment: ' + s.venture.name) + '&body=' + encodeURIComponent(mailBody(sub));
     let href = mk(s);
-    if (href.length > 6000) { href = mk({ ...s, note: '' }); note = ' (your long evidence note was left out of the email; use the download button to include it)'; }
+    if (href.length > 6000) { href = mk({ ...s, note: '' }); note = ' (your long evidence note was left out because the email was too long; add it in the email before you send.)'; }
     m.href = href; m.dataset.note = note;
   } else m.removeAttribute('href');
-  $('#dl').disabled = $('#cp').disabled = $('#share').disabled = !ok;
   if (steps[cur] === 'send') $('#msg').textContent = ok ? '' : 'Tick the box above to send.' + (todo.length ? ` (${todo.length} ${todo.length === 1 ? 'question is' : 'questions are'} still unanswered; you can go back, or send as is.)` : '');
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) show(steps.indexOf(b.dataset.go)); });
 $('#mail').onclick = () => { $('#msg').textContent = 'Your email app should open with the submission filled in. Press Send there.' + ($('#mail').dataset.note || ''); };
-const slugify = (str, fb, max) => str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max).replace(/-+$/, '') || fb;
-const fileName = (s, ext) => {
-  const vslug = slugify(s.venture.name, 'venture', 30);
-  const islug = slugify(s.inventor.name, 'inventor', 24);
-  const ts = s.submittedAt.slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-  return `ttbdo-submission-${vslug}-${islug}-${ts}.${ext}`;
-};
-$('#dl').onclick = () => {
-  const s = submission();
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' })); a.download = fileName(s, 'json'); a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  $('#msg').textContent = 'Saved to your Downloads folder. Now email that file to ' + SEND_TO + '.';
-};
-// Phones: hand the file straight to Mail, Gmail, Drive and so on. Some browsers refuse .json, so fall back to .txt.
-$('#share').hidden = !(navigator.share && navigator.canShare);
-$('#share').onclick = async () => {
-  const s = submission(), text = JSON.stringify(s, null, 1);
-  const file = [['json', 'application/json'], ['txt', 'text/plain']].map(([ext, type]) => new File([text], fileName(s, ext), { type })).find((f) => navigator.canShare({ files: [f] }));
-  if (!file) { $('#msg').textContent = 'Sharing files is not supported here: use "Download my submission".'; return; }
-  try {
-    await navigator.share({ files: [file], title: 'Venture self-assessment: ' + s.venture.name });
-    $('#msg').textContent = 'Check that it went to ' + SEND_TO + '.';
-  } catch (e) { if (!e || e.name !== 'AbortError') $('#msg').textContent = 'Sharing failed: use "Download my submission".'; }
-};
-$('#cp').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(submission())); $('#msg').textContent = 'Copied. Paste it into an email to ' + SEND_TO + '.'; } catch (e) { $('#msg').textContent = 'Copy blocked by the browser: use "Download my submission".'; } };
 // ---- Prefill & local browser autosave (never saves consent) ----
 const FIELD_MAP = [
   ['id', '#f-id', 20], ['name', '#f-name', 120], ['cu', '#f-cu', 60], ['trl', '#f-trl', 2],
@@ -175,11 +194,12 @@ function readPrefill() {
 const PREFILL_DATA = readPrefill();
 const STORE_KEY = PREFILL_DATA.id ? 'ttbdo-venture-form-v1:' + PREFILL_DATA.id.toLowerCase() : 'ttbdo-venture-form-v1';
 window.addEventListener('hashchange', () => window.location.reload());
-$('#how').innerHTML = `Your answers go to Pech at <b>${esc(SEND_TO)}</b>. "Send it to Pech" opens your email app with that address and your answers filled in: press Send. Or share the file, or download it and attach it to an email.`;
+$('#how').innerHTML = `Your answers go to Pech at <b>${esc(SEND_TO)}</b>. Tap "Send it to Pech" to open your email app with your answers filled in, then press Send.`;
 function applyPrefill() {
   if (PREFILL_DATA.id) $('#f-id').value = PREFILL_DATA.id;
   if (PREFILL_DATA.name) $('#f-name').value = PREFILL_DATA.name;
   if (PREFILL_DATA.cu) $('#f-cu').value = PREFILL_DATA.cu;
+  updateOptionHints();
 }
 const setDraftStatus = (t) => { const s = $('#draftstatus'); if (s) s.textContent = t; };
 let canStore = false;
@@ -248,6 +268,7 @@ function restoreDraft() {
     }
   }
   $('#f-consent').checked = false;
+  updateOptionHints();
   if (restored && canStore) setDraftStatus('Saved answers restored.');
 }
 $('#clear').onclick = () => {
@@ -275,4 +296,5 @@ applyPrefill();
 canStore = probeStorage();
 if (!canStore) markNoStorage();
 else restoreDraft();
+updateOptionHints();
 show(0); update();

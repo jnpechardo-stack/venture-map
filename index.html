@@ -34,10 +34,10 @@
 <label>Venture / technology name *<input id="f-name" maxlength="120"></label>
 <label>Constituent university *<select id="f-cu"></select></label>
 <label>Venture ID (only if TTBDO gave you one)<input id="f-id" maxlength="20" pattern="[A-Za-z0-9_-]*"></label>
-<label>Technology readiness level (1–9)<select id="f-trl"><option value="">–</option></select></label>
-<label>Innovation cluster<select id="f-cluster"></select></label>
-<label>Intended pathway<select id="f-path"></select></label>
-<label>IP status<select id="f-ip"><option value="">–</option><option>Not yet filed</option><option>Patent</option><option>Utility Model</option><option>Industrial Design</option><option>Copyright</option><option>Trademark</option><option>Trade secret</option></select></label>
+<div class="field"><label>Technology readiness level (1–9)<select id="f-trl"><option value="">–</option></select></label><p class="hint muted small" id="h-trl"></p><details class="helplist" id="d-trl"><summary>What do these mean?</summary></details></div>
+<div class="field"><label>Innovation cluster<select id="f-cluster"></select></label><p class="hint muted small" id="h-cluster"></p><details class="helplist" id="d-cluster"><summary>What do these mean?</summary></details></div>
+<div class="field"><label>Intended pathway<select id="f-path"></select></label><p class="hint muted small" id="h-path"></p><details class="helplist" id="d-path"><summary>What do these mean?</summary></details></div>
+<div class="field"><label>IP status<select id="f-ip"><option value="">–</option><option>Not yet filed</option><option>Patent</option><option>Utility Model</option><option>Industrial Design</option><option>Copyright</option><option>Trademark</option><option>Trade secret</option></select></label><p class="hint muted small" id="h-ip"></p><details class="helplist" id="d-ip"><summary>What do these mean?</summary></details></div>
 </div></section>
 
 <section class="step" data-step="you" hidden>
@@ -60,7 +60,7 @@
 <section class="step" data-step="send" hidden>
 <h2>Send to Pech</h2>
 <label class="check"><input type="checkbox" id="f-consent"> I agree that UP System TTBDO may keep these details and scores to review its technology portfolio. *</label>
-<p class="actions"><button id="share" type="button" class="primary" disabled hidden>Share my submission file</button><a id="mail" class="btn off" role="button">Send it to Pech</a><button id="dl" type="button" disabled>Download my submission</button><button id="cp" type="button" disabled>Copy submission text</button></p>
+<p class="actions"><a id="mail" class="btn primary off" role="button">Send it to Pech</a></p>
 <p id="msg" class="muted"></p><p class="muted" id="how"></p>
 <p class="muted small">Guidance for portfolio review only. Scores are self-reported and will be checked with you. Method: Osterwalder, Pigneur, Etiemble &amp; Smith, <i>The Invincible Company</i> (2020), as adapted in the UP System TTBDO workbook.</p>
 </section>

@@ -78,6 +78,11 @@ const server = http.createServer((req, res) => {
     await bctx.close(); }
   await f.screenshot({ path: path.join(SHOTS, 'form-intro.png') }); await noOverflow(f, 'intro');
   await f.click('#next'); await noOverflow(f, 'venture');
+  await f.selectOption('#f-path', 'Technology Licensing');
+  const expectedPathHelp = await f.evaluate(() => OPTION_HELP.pathway['Technology Licensing']);
+  ok('venture: pathway hint shows OPTION_HELP line', (await f.textContent('#h-path')) === expectedPathHelp && expectedPathHelp.length > 0);
+  ok('venture: What do these mean lists exist for all four selects', await f.evaluate(() => ['#d-trl', '#d-cluster', '#d-path', '#d-ip'].every((id) => { const d = document.querySelector(id); return d && d.querySelector('summary') && d.querySelector('summary').textContent.trim() === 'What do these mean?' && d.querySelectorAll('dt').length > 0 && d.querySelectorAll('dt').length === d.querySelectorAll('dd').length; })));
+  await noOverflow(f, 'venture with hint');
   await f.click('#next');
   await f.fill('#f-by', 'Test Inventor'); await f.fill('#f-email', 'inventor@example.com'); await f.click('#next');
   for (let i = 0; i < 17; i++) {
@@ -89,12 +94,17 @@ const server = http.createServer((req, res) => {
   ok('result: quadrant shown', (await f.textContent('#result')).includes('Rising Star'));
   await noOverflow(f, 'result'); await f.screenshot({ path: path.join(SHOTS, 'form-result.png'), fullPage: true });
   await f.click('#next');
-  ok('send: disabled before consent', await f.isDisabled('#dl') && await f.isDisabled('#cp'));
+  ok('send: #share, #dl, #cp do not exist', await f.locator('#share, #dl, #cp').count() === 0);
+  ok('send: disabled before consent', await f.evaluate(() => document.querySelector('#mail').classList.contains('off') && !document.querySelector('#mail').hasAttribute('href')));
   await f.check('#f-consent');
-  ok('send: mail goes to jpechardo@up.edu.ph', (await f.getAttribute('#mail', 'href')).startsWith('mailto:jpechardo@up.edu.ph?subject='));
+  const mailHref = await f.getAttribute('#mail', 'href');
+  ok('send: mail goes to jpechardo@up.edu.ph', mailHref.startsWith('mailto:jpechardo@up.edu.ph?subject='));
+  const mailBody = new URL(mailHref).searchParams.get('body') || '';
+  ok('send: mail body has greeting and result summary', mailBody.startsWith('Hello Pech,') && mailBody.split('\n').some((l) => l.startsWith('Result:')), mailBody.slice(0, 200));
   await noOverflow(f, 'send');
-  const sub = await downloadOf(f, '#dl'), subObj = JSON.parse(sub.text);
-  ok('send: file has all 17 scores and consent', Object.keys(subObj.scores).length === 17 && subObj.consent === true && subObj.venture.id === 'NEW-07' && /^ttbdo-submission-.*\.json$/.test(sub.name), sub.name);
+  const subMatch = mailBody.match(/\n-----\n([\s\S]*?)\n-----\n/);
+  const sub = { name: 'submission.json', text: subMatch ? subMatch[1] : '' }, subObj = JSON.parse(sub.text);
+  ok('send: submission has all 17 scores and consent', Object.keys(subObj.scores).length === 17 && subObj.consent === true && subObj.venture.id === 'NEW-07');
   await f.goto(BASE); // the installed app opens without the link
   ok('draft and link survive reopening without the link', await f.inputValue('#f-by') === 'Test Inventor' && await f.evaluate(() => Object.keys(ans).length) === 17);
   ok('consent is never remembered', !(await f.isChecked('#f-consent')));
